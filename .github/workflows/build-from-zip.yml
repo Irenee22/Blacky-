@@ -1,0 +1,41 @@
+name: Build APK from ZIP
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Extraire le ZIP
+        run: unzip -o blacky_vpn_full.zip
+
+      - name: Générer Android
+        working-directory: blacky_vpn_full
+        run: flutter create --platforms=android --org com.example --project-name blacky_vpn .
+
+      - name: Appliquer les fichiers natifs
+        working-directory: blacky_vpn_full
+        run: cp -r native/android/. android/
+
+      - name: Compiler
+        working-directory: blacky_vpn_full
+        run: |
+          flutter pub get
+          flutter build apk --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blacky-vpn-apk
+          path: blacky_vpn_full/build/app/outputs/flutter-apk/app-release.apk
